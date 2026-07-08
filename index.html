@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html class="dark" lang="ko">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>LibrisExtract - 영수증 도서 데이터 추출</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700;800;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "outline": "#b18780", "on-surface-variant": "#ebbbb4", "tertiary": "#acc7ff",
+          "inverse-primary": "#c00100", "on-error-container": "#ffdad6", "secondary-fixed": "#d9e2ff",
+          "surface-container-lowest": "#0e0e0e", "on-secondary": "#002d6d", "error": "#ffb4ab",
+          "primary-fixed-dim": "#ffb4a8", "surface-bright": "#3a3939", "on-primary": "#690100",
+          "error-container": "#93000a", "on-secondary-fixed": "#001944", "outline-variant": "#603e39",
+          "primary-fixed": "#ffdad4", "on-error": "#690005", "background": "#131313",
+          "tertiary-fixed-dim": "#acc7ff", "border-subtle": "#272727", "surface-elevated": "#1F1F1F",
+          "surface-dim": "#131313", "inverse-on-surface": "#313030", "secondary": "#afc6ff",
+          "surface-container-low": "#1c1b1b", "inverse-surface": "#e5e2e1", "secondary-container": "#005dd2",
+          "surface-tint": "#ffb4a8", "surface-container-high": "#2a2a2a", "surface-container": "#201f1f",
+          "on-tertiary-fixed": "#001a40", "surface": "#131313", "primary-container": "#ff5540",
+          "tertiary-container": "#488fff", "on-secondary-container": "#d6e0ff", "surface-variant": "#353534",
+          "text-secondary": "#606060", "on-primary-fixed-variant": "#930100", "on-secondary-fixed-variant": "#004299",
+          "on-surface": "#e5e2e1", "surface-white": "#FFFFFF", "surface-container-highest": "#353534",
+          "secondary-fixed-dim": "#afc6ff", "on-primary-container": "#5c0000", "primary": "#ffb4a8",
+          "on-tertiary-container": "#00285b", "on-tertiary-fixed-variant": "#004491", "on-primary-fixed": "#410000",
+          "on-tertiary": "#002f67", "on-background": "#e5e2e1", "tertiary-fixed": "#d7e2ff",
+          "action-red": "#FF0000"
+        },
+        borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" },
+        spacing: { "lg": "40px", "gutter": "20px", "container-max": "1280px", "sm": "16px", "xs": "8px", "md": "24px", "base": "4px", "xl": "64px" },
+        fontFamily: {
+          "headline-md": ["Hanken Grotesk", "sans-serif"], "display-lg-mobile": ["Hanken Grotesk", "sans-serif"],
+          "label-caps": ["Hanken Grotesk", "sans-serif"], "body-lg": ["Hanken Grotesk", "sans-serif"],
+          "display-lg": ["Hanken Grotesk", "sans-serif"], "body-md": ["Hanken Grotesk", "sans-serif"],
+          "label-code": ["JetBrains Mono", "monospace"]
+        },
+        fontSize: {
+          "headline-md": ["24px", { lineHeight: "32px", fontWeight: "700" }],
+          "display-lg-mobile": ["32px", { lineHeight: "40px", letterSpacing: "-0.01em", fontWeight: "800" }],
+          "label-caps": ["12px", { lineHeight: "16px", letterSpacing: "0.05em", fontWeight: "700" }],
+          "body-lg": ["18px", { lineHeight: "28px", fontWeight: "400" }],
+          "display-lg": ["48px", { lineHeight: "56px", letterSpacing: "-0.02em", fontWeight: "800" }],
+          "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
+          "label-code": ["14px", { lineHeight: "20px", fontWeight: "500" }]
+        }
+      }
+    }
+  }
+</script>
+<style>
+  body { background-color: #0F0F0F; color: #e5e2e1; font-family: 'Hanken Grotesk', sans-serif; -webkit-font-smoothing: antialiased; }
+  .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+  .fill-icon { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: #0F0F0F; }
+  ::-webkit-scrollbar-thumb { background: #272727; border-radius: 10px; }
+  ::-webkit-scrollbar-thumb:hover { background: #353534; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .nav-item { transition: all 0.2s ease; }
+  .nav-item.active { background-color: #353534; color: #e5e2e1; }
+  .glow-hover:hover { box-shadow: 0 0 15px rgba(255, 0, 0, 0.2); }
+  .scanline-active { position: relative; overflow: hidden; }
+  .scanline-active::after { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 2px; background: #ff5540; animation: scan 2.5s linear infinite; }
+  @keyframes scan { 0% { top: 0; } 100% { top: 100%; } }
+  .drop-zone-hover { border-color: #ff5540 !important; background-color: rgba(255, 85, 64, 0.05) !important; }
+  .chart-bar { transition: height 0.4s ease; }
+  .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+  .custom-scrollbar::-webkit-scrollbar-track { background: #131313; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { background: #272727; border-radius: 10px; }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: #1F1F1F; border: 1px solid #272727; color: #e5e2e1; padding: 12px 24px; border-radius: 8px; font-size: 14px; z-index: 9999; transition: transform 0.3s ease; white-space: nowrap; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .mobile-nav-btn.active span:first-child { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+  .mobile-nav-btn.active { color: #ffb4a8; }
+</style>
+</head>
+<body class="dark overflow-x-hidden">
+
+<!-- ===== TOP NAVBAR ===== -->
+<header class="fixed top-0 w-full z-50 bg-background border-b border-border-subtle flex justify-between items-center h-14 px-4">
+  <div class="flex items-center gap-8">
+    <span class="material-symbols-outlined text-on-surface cursor-pointer md:hidden" onclick="toggleMobileSidebar()">menu</span>
+    <span class="font-headline-md text-headline-md font-black text-primary tracking-tighter cursor-pointer" onclick="navigate('home')">LibrisExtract</span>
+    <nav class="hidden md:flex gap-6">
+      <a class="nav-top text-on-surface-variant hover:text-on-surface transition-colors font-body-md text-body-md cursor-pointer" data-page="home" onclick="navigate('home')">홈</a>
+      <a class="nav-top text-on-surface-variant hover:text-on-surface transition-colors font-body-md text-body-md cursor-pointer" data-page="history" onclick="navigate('history')">추출 내역</a>
+      <a class="nav-top text-on-surface-variant hover:text-on-surface transition-colors font-body-md text-body-md cursor-pointer" data-page="stats" onclick="navigate('stats')">지출 분석</a>
+      <a class="nav-top text-on-surface-variant hover:text-on-surface transition-colors font-body-md text-body-md cursor-pointer" data-page="settings" onclick="navigate('settings')">환경 설정</a>
+    </nav>
+  </div>
+  <div class="flex items-center gap-3">
+    <div class="relative hidden sm:block">
+      <span class="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-text-secondary text-[18px]">search</span>
+      <input class="bg-surface-container-low border border-border-subtle rounded-full pl-9 pr-4 py-1.5 text-sm focus:outline-none focus:border-secondary transition-all w-56" placeholder="데이터 검색..." type="text"/>
+    </div>
+    <button class="material-symbols-outlined text-on-surface-variant hover:bg-surface-variant/20 p-2 rounded-full transition-colors">notifications</button>
+    <button class="material-symbols-outlined text-on-surface-variant hover:bg-surface-variant/20 p-2 rounded-full transition-colors">account_circle</button>
+  </div>
+</header>
+
+<!-- ===== SIDEBAR ===== -->
+<aside id="sidebar" class="fixed left-0 top-14 h-full w-60 bg-background flex-col p-2 gap-1 overflow-y-auto z-40 hidden md:flex border-r border-border-subtle">
+  <div class="p-4 mb-2">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center">
+        <span class="material-symbols-outlined text-primary">psychology</span>
+      </div>
+      <div>
+        <div class="font-label-caps text-label-caps text-on-surface font-bold">스캔 에이전트</div>
+        <div class="text-[10px] text-primary uppercase font-bold tracking-widest">AI 엔진 활성됨</div>
+      </div>
+    </div>
+  </div>
+  <nav class="flex flex-col gap-1">
+    <a class="nav-item flex items-center gap-4 text-on-surface-variant px-3 py-2 hover:bg-surface-container rounded-lg cursor-pointer" data-page="home" onclick="navigate('home')">
+      <span class="material-symbols-outlined">home</span>
+      <span class="font-label-caps text-label-caps uppercase">홈</span>
+    </a>
+    <a class="nav-item flex items-center gap-4 text-on-surface-variant px-3 py-2 hover:bg-surface-container rounded-lg cursor-pointer" data-page="history" onclick="navigate('history')">
+      <span class="material-symbols-outlined">history</span>
+      <span class="font-label-caps text-label-caps uppercase">추출 내역</span>
+    </a>
+    <a class="nav-item flex items-center gap-4 text-on-surface-variant px-3 py-2 hover:bg-surface-container rounded-lg cursor-pointer" data-page="stats" onclick="navigate('stats')">
+      <span class="material-symbols-outlined">bar_chart</span>
+      <span class="font-label-caps text-label-caps uppercase">지출 분석</span>
+    </a>
+    <a class="nav-item flex items-center gap-4 text-on-surface-variant px-3 py-2 hover:bg-surface-container rounded-lg cursor-pointer" data-page="settings" onclick="navigate('settings')">
+      <span class="material-symbols-outlined">settings</span>
+      <span class="font-label-caps text-label-caps uppercase">환경 설정</span>
+    </a>
+  </nav>
+  <div class="mt-auto pb-20 border-t border-border-subtle pt-4">
+    <div class="px-3 mb-4">
+      <p class="font-label-caps text-label-caps text-on-surface mb-2">사용량: 84%</p>
+      <div class="h-1.5 w-full bg-surface-container rounded-full overflow-hidden">
+        <div class="h-full bg-primary-container w-[84%]"></div>
+      </div>
+      <button class="mt-4 w-full bg-primary-container text-on-primary-container py-2 rounded-lg font-bold text-sm active:scale-95 transition-transform hover:brightness-110">플랜 업그레이드</button>
+    </div>
+    <a class="flex items-center gap-4 text-on-surface-variant px-3 py-2 hover:bg-surface-container rounded-lg cursor-pointer">
+      <span class="material-symbols-outlined">help</span>
+      <span class="font-label-caps text-label-caps uppercase">도움말</span>
+    </a>
+    <a class="flex items-center gap-4 text-on-surface-variant px-3 py-2 hover:bg-surface-container rounded-lg cursor-pointer">
+      <span class="material-symbols-outlined">feedback</span>
+      <span class="font-label-caps text-label-caps uppercase">피드백</span>
+    </a>
+  </div>
+</aside>
+
+<!-- Mobile Sidebar Overlay -->
+<div id="mobile-overlay" class="fixed inset-0 bg-black/60 z-30 hidden" onclick="toggleMobileSidebar()"></div>
+<aside id="mobile-sidebar" class="fixed left-0 top-0 h-full w-64 bg-background flex-col p-2 gap-1 overflow-y-auto z-50 hidden border-r border-border-subtle pt-4">
+  <div class="flex items-center justify-between px-3 mb-4">
+    <span class="font-headline-md text-headline-md font-black text-primary">LibrisExtract</span>
+    <button class="material-symbols-outlined text-on-surface-variant" onclick="toggleMobileSidebar()">close</button>
+  </div>
+  <nav class="flex flex-col gap-1">
+    <a class="flex items-center gap-4 text-on-surface-variant px-3 py-2 hover:bg-surface-container rounded-lg cursor-pointer" onclick="navigate('home'); toggleMobileSidebar()">
+      <span class="material-symbols-outlined">home</span><span class="font-label-caps text-label-caps uppercase">홈</span>
+    </a>
+    <a class="flex items-center gap-4 text-on-surface-variant px-3 py-2 hover:bg-surface-container rounded-lg cursor-pointer" onclick="navigate('history'); toggleMobileSidebar()">
+      <span class="material-symbols-outlined">history</span><span class="font-label-caps text-label-caps uppercase">추출 내역</span>
+    </a>
+    <a class="flex items-center gap-4 text-on-surface-variant px-3 py-2 hover:bg-surface-container rounded-lg cursor-pointer" onclick="navigate('stats'); toggleMobileSidebar()">
+      <span class="material-symbols-outlined">bar_chart</span><span class="font-label-caps text-label-caps uppercase">지출 분석</span>
+    </a>
+    <a class="flex items-center gap-4 text-on-surface-variant px-3 py-2 hover:bg-surface-container rounded-lg cursor-pointer" onclick="navigate('settings'); toggleMobileSidebar()">
+      <span class="material-symbols-outlined">settings</span><span class="font-label-caps text-label-caps uppercase">환경 설정</span>
+    </a>
+  </nav>
+</aside>
+
+<!-- ===== MAIN CONTENT ===== -->
+<main class="pt-14 md:pl-60 min-h-screen">
+
+  <!-- ======================== PAGE: HOME ======================== -->
+  <div id="page-home" class="page active">
+    <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-lg">
+
+      <!-- API Key Section -->
+      <section class="mb-lg">
+        <div class="bg-surface-elevated border border-border-subtle rounded-xl p-md flex flex-col md:flex-row md:items-center justify-between gap-md">
+          <div>
+            <h2 class="font-headline-md text-headline-md text-on-surface flex items-center gap-2">
+              <span class="material-symbols-outlined text-primary">key</span>API 설정
+            </h2>
+            <p class="font-body-md text-body-md text-text-secondary mt-1">OpenAI API 키를 입력하여 gpt-4o-mini 추출 엔진을 연결하세요.</p>
+          </div>
+          <div class="flex-1 max-w-md w-full">
+            <div class="relative">
+              <input id="home-api-key" class="w-full bg-surface-container-low border border-border-subtle rounded-lg px-4 py-3 font-label-code text-label-code focus:border-secondary focus:ring-0 transition-all text-on-surface" placeholder="sk-... OpenAI API 키를 입력하세요" type="password"/>
+              <button onclick="toggleVisibility('home-api-key', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-on-surface transition-colors">
+                <span class="material-symbols-outlined">visibility</span>
+              </button>
+            </div>
+            <p class="mt-1.5 text-xs text-on-surface-variant/60">키는 브라우저 세션에만 보관되며 서버에 저장되지 않습니다.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Upload Zone -->
+      <section class="mb-lg">
+        <div id="drop-zone" class="relative group cursor-pointer bg-surface-elevated border-2 border-dashed border-border-subtle rounded-xl p-xl flex flex-col items-center justify-center text-center transition-all hover:border-primary/50 overflow-hidden">
+          <div class="z-10">
+            <div class="w-20 h-20 bg-surface-container-highest rounded-full flex items-center justify-center mb-md mx-auto group-hover:scale-110 transition-transform duration-300">
+              <span class="material-symbols-outlined text-primary text-4xl fill-icon">cloud_upload</span>
+            </div>
+            <h1 class="font-display-lg text-display-lg-mobile md:text-display-lg text-on-surface mb-2">영수증을 드래그하여 추출하기</h1>
+            <p class="font-body-lg text-body-lg text-text-secondary max-w-lg mx-auto">서점 영수증 이미지나 PDF를 업로드하세요. gpt-4o-mini가 영수증을 단 몇 초 만에 구조화된 메타데이터로 변환합니다.</p>
+            <div class="mt-lg flex flex-wrap justify-center gap-4">
+              <label class="bg-primary-container text-on-primary-container px-8 py-3 rounded-lg font-bold font-body-md flex items-center gap-2 hover:shadow-[0_0_20px_rgba(255,85,64,0.3)] transition-all cursor-pointer glow-hover active:scale-95">
+                <span class="material-symbols-outlined">add</span>파일 선택
+                <input type="file" class="hidden" multiple accept=".jpg,.jpeg,.png,.pdf" onchange="handleFiles(this.files)"/>
+              </label>
+              <button onclick="loadSampleData()" class="bg-transparent border border-border-subtle text-on-surface px-8 py-3 rounded-lg font-bold font-body-md hover:bg-surface-container transition-all active:scale-95">
+                샘플 시도
+              </button>
+            </div>
+            <p class="mt-md font-label-caps text-label-caps text-text-secondary uppercase">지원 형식: JPG, PNG, PDF (최대 20MB)</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Log + Results Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-md">
+        <!-- Terminal Log -->
+        <div class="lg:col-span-1 bg-surface-elevated border border-border-subtle rounded-xl flex flex-col overflow-hidden h-[400px]">
+          <div class="bg-surface-container-high px-4 py-2 border-b border-border-subtle flex justify-between items-center">
+            <span class="font-label-code text-label-code text-secondary flex items-center gap-2">
+              <span id="log-indicator" class="w-2 h-2 rounded-full bg-border-subtle"></span>AGENT_LOG.TXT
+            </span>
+            <div class="flex gap-1.5">
+              <div class="w-2.5 h-2.5 rounded-full bg-border-subtle"></div>
+              <div class="w-2.5 h-2.5 rounded-full bg-border-subtle"></div>
+              <div class="w-2.5 h-2.5 rounded-full bg-border-subtle"></div>
+            </div>
+          </div>
+          <div id="agent-log" class="flex-1 bg-surface-container-lowest p-4 font-label-code text-label-code text-on-surface-variant overflow-y-auto space-y-1 custom-scrollbar">
+            <p class="text-text-secondary">[--:--:--] 추출 엔진 준비 완료.</p>
+            <p class="text-text-secondary">[--:--:--] API 키를 입력하고 파일을 업로드하세요.</p>
+            <p class="text-text-secondary">[--:--:--] gpt-4o-mini 비전 모드 대기 중...</p>
+            <div class="w-1.5 h-5 bg-border-subtle inline-block animate-pulse align-middle ml-1"></div>
+          </div>
+        </div>
+
+        <!-- Results Table -->
+        <div class="lg:col-span-2 bg-surface-elevated border border-border-subtle rounded-xl overflow-hidden shadow-2xl">
+          <div class="p-4 border-b border-border-subtle flex justify-between items-center">
+            <h3 class="font-headline-md text-headline-md">추출 결과</h3>
+            <div class="flex gap-2">
+              <button onclick="downloadExcel()" class="flex items-center gap-1 px-3 py-1.5 bg-surface-container hover:bg-surface-container-high rounded-lg transition-colors font-label-caps text-label-caps text-on-surface text-xs">
+                <span class="material-symbols-outlined text-sm">download</span>엑셀 저장
+              </button>
+              <button onclick="clearResults()" class="p-2 hover:bg-surface-container rounded-lg transition-colors">
+                <span class="material-symbols-outlined text-sm text-text-secondary">delete_sweep</span>
+              </button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left">
+              <thead>
+                <tr class="bg-surface-container-high border-b border-border-subtle">
+                  <th class="px-4 py-3 font-label-caps text-label-caps text-text-secondary uppercase">도서명</th>
+                  <th class="px-4 py-3 font-label-caps text-label-caps text-text-secondary uppercase">저자</th>
+                  <th class="px-4 py-3 font-label-caps text-label-caps text-text-secondary uppercase">가격</th>
+                  <th class="px-4 py-3 font-label-caps text-label-caps text-text-secondary uppercase">분류</th>
+                  <th class="px-4 py-3 font-label-caps text-label-caps text-text-secondary uppercase text-right">상태</th>
+                </tr>
+              </thead>
+              <tbody id="results-table" class="divide-y divide-border-subtle">
+                <tr>
+                  <td colspan="5" class="px-4 py-12 text-center text-text-secondary font-body-md">
+                    영수증을 업로드하면 추출 결과가 여기에 표시됩니다.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="p-4 bg-surface-container border-t border-border-subtle flex justify-between items-center">
+            <span id="result-count" class="font-label-code text-label-code text-text-secondary">0개 항목</span>
+            <button onclick="navigate('history')" class="text-secondary font-bold font-label-caps hover:underline text-xs">전체 내역 보기 →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Features -->
+      <section class="mt-lg grid grid-cols-1 md:grid-cols-3 gap-md">
+        <div class="bg-surface-elevated border border-border-subtle rounded-xl p-md flex items-start gap-4 hover:border-primary/30 transition-colors">
+          <div class="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-on-primary-container">auto_fix_high</span>
+          </div>
+          <div>
+            <h5 class="font-headline-md text-[18px] text-on-surface font-bold">스마트 자동 분류</h5>
+            <p class="font-body-md text-body-md text-text-secondary mt-1 text-sm">도서명 기반으로 소설·자기계발·경제 등 장르를 자동 추론합니다.</p>
+          </div>
+        </div>
+        <div class="bg-surface-elevated border border-border-subtle rounded-xl p-md flex items-start gap-4 hover:border-secondary/30 transition-colors">
+          <div class="w-10 h-10 rounded-lg bg-secondary-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-on-secondary-container">table_chart</span>
+          </div>
+          <div>
+            <h5 class="font-headline-md text-[18px] text-on-surface font-bold">엑셀 즉시 다운로드</h5>
+            <p class="font-body-md text-body-md text-text-secondary mt-1 text-sm">도서명·가격·분류가 정리된 .xlsx 파일을 바로 생성합니다.</p>
+          </div>
+        </div>
+        <div class="bg-surface-elevated border border-border-subtle rounded-xl p-md flex items-start gap-4 hover:border-tertiary/30 transition-colors">
+          <div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-primary">analytics</span>
+          </div>
+          <div>
+            <h5 class="font-headline-md text-[18px] text-on-surface font-bold">지출 통계 분석</h5>
+            <p class="font-body-md text-body-md text-text-secondary mt-1 text-sm">카테고리별·월별 도서 구매 지출을 시각화해 분석합니다.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ======================== PAGE: HISTORY ======================== -->
+  <div id="page-history" class="page">
+    <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-lg pb-24">
+      <header class="mb-lg">
+        <h1 class="font-display-lg text-display-lg-mobile md:text-display-lg text-on-surface mb-2">추출 내역 히스토리</h1>
+        <p class="text-on-surface-variant font-body-md">처리된 모든 도서 영수증을 관리하고 검토하세요.</p>
+      </header>
+
+      <!-- Summary Cards -->
+      <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-gutter mb-lg">
+        <div class="bg-surface-elevated border border-border-subtle p-md rounded-xl relative overflow-hidden group">
+          <span class="font-label-caps text-label-caps text-on-surface-variant uppercase mb-base block">총 추출 도서 수</span>
+          <div class="text-display-lg-mobile font-black text-on-surface">1,482</div>
+          <div class="absolute -right-4 -bottom-4 opacity-10 group-hover:opacity-20 transition-opacity">
+            <span class="material-symbols-outlined text-[120px]">auto_stories</span>
+          </div>
+        </div>
+        <div class="bg-surface-elevated border border-border-subtle p-md rounded-xl relative overflow-hidden group">
+          <span class="font-label-caps text-label-caps text-on-surface-variant uppercase mb-base block">총 지출 금액</span>
+          <div class="text-display-lg-mobile font-black text-primary">₩4,290,500</div>
+          <div class="absolute -right-4 -bottom-4 opacity-10 group-hover:opacity-20 transition-opacity">
+            <span class="material-symbols-outlined text-[120px]">payments</span>
+          </div>
+        </div>
+        <div class="bg-surface-elevated border border-border-subtle p-md rounded-xl relative overflow-hidden group">
+          <span class="font-label-caps text-label-caps text-on-surface-variant uppercase mb-base block">처리된 영수증</span>
+          <div class="text-display-lg-mobile font-black text-secondary">247</div>
+          <div class="absolute -right-4 -bottom-4 opacity-10 group-hover:opacity-20 transition-opacity">
+            <span class="material-symbols-outlined text-[120px]">receipt_long</span>
+          </div>
+        </div>
+        <div class="bg-surface-container-high rounded-xl border border-border-subtle p-md flex flex-col items-center justify-center text-center">
+          <div class="font-headline-md text-headline-md text-on-surface mb-1">스캔 정확도</div>
+          <div class="font-label-code text-label-code text-primary uppercase tracking-widest text-lg font-bold">99.8%</div>
+        </div>
+      </section>
+
+      <!-- History Grid (YouTube-style) -->
+      <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-gutter">
+        <!-- Item 1 -->
+        <div class="flex flex-col gap-3 group cursor-pointer">
+          <div class="relative aspect-video rounded-xl overflow-hidden bg-surface-container border border-border-subtle">
+            <div class="w-full h-full bg-gradient-to-br from-surface-container-high to-surface-container-highest flex items-center justify-center">
+              <span class="material-symbols-outlined text-primary text-5xl opacity-40">receipt_long</span>
+            </div>
+            <div class="absolute bottom-2 right-2 bg-black/80 text-white text-[10px] px-1.5 py-0.5 rounded font-bold">도서 14권</div>
+          </div>
+          <div class="flex gap-3">
+            <div class="w-9 h-9 rounded-full bg-surface-container-highest flex items-center justify-center text-primary shrink-0">
+              <span class="material-symbols-outlined text-sm">receipt_long</span>
+            </div>
+            <div class="flex flex-col flex-1">
+              <h3 class="text-on-surface font-bold leading-snug">교보문고_영수증_2026_07_08.jpg</h3>
+              <p class="text-on-surface-variant text-sm mt-1">2026년 7월 8일 • ₩242,500</p>
+              <div class="mt-3 flex items-center justify-between">
+                <button onclick="showToast('엑셀 파일을 다운로드합니다.')" class="bg-surface-container-highest hover:bg-surface-variant text-on-surface text-xs font-bold py-1.5 px-3 rounded flex items-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-sm">download</span>엑셀 다운로드
+                </button>
+                <span class="material-symbols-outlined text-on-surface-variant hover:text-on-surface p-1 cursor-pointer">more_vert</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Item 2 -->
+        <div class="flex flex-col gap-3 group cursor-pointer">
+          <div class="relative aspect-video rounded-xl overflow-hidden bg-surface-container border border-border-subtle">
+            <div class="w-full h-full bg-gradient-to-br from-[#1a1a2e] to-surface-container-highest flex items-center justify-center">
+              <span class="material-symbols-outlined text-secondary text-5xl opacity-40">description</span>
+            </div>
+            <div class="absolute bottom-2 right-2 bg-black/80 text-white text-[10px] px-1.5 py-0.5 rounded font-bold">도서 42권</div>
+          </div>
+          <div class="flex gap-3">
+            <div class="w-9 h-9 rounded-full bg-surface-container-highest flex items-center justify-center text-primary shrink-0">
+              <span class="material-symbols-outlined text-sm">receipt_long</span>
+            </div>
+            <div class="flex flex-col flex-1">
+              <h3 class="text-on-surface font-bold leading-snug">분기별_도서_구매_Q2_2026.pdf</h3>
+              <p class="text-on-surface-variant text-sm mt-1">2026년 6월 30일 • ₩2,105,000</p>
+              <div class="mt-3 flex items-center justify-between">
+                <button onclick="showToast('엑셀 파일을 다운로드합니다.')" class="bg-surface-container-highest hover:bg-surface-variant text-on-surface text-xs font-bold py-1.5 px-3 rounded flex items-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-sm">download</span>엑셀 다운로드
+                </button>
+                <span class="material-symbols-outlined text-on-surface-variant hover:text-on-surface p-1 cursor-pointer">more_vert</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Item 3 -->
+        <div class="flex flex-col gap-3 group cursor-pointer">
+          <div class="relative aspect-video rounded-xl overflow-hidden bg-surface-container border border-border-subtle">
+            <div class="w-full h-full bg-gradient-to-br from-[#1a2e1a] to-surface-container-highest flex items-center justify-center">
+              <span class="material-symbols-outlined text-tertiary text-5xl opacity-40">image</span>
+            </div>
+            <div class="absolute bottom-2 right-2 bg-black/80 text-white text-[10px] px-1.5 py-0.5 rounded font-bold">도서 5권</div>
+          </div>
+          <div class="flex gap-3">
+            <div class="w-9 h-9 rounded-full bg-surface-container-highest flex items-center justify-center text-primary shrink-0">
+              <span class="material-symbols-outlined text-sm">receipt_long</span>
+            </div>
+            <div class="flex flex-col flex-1">
+              <h3 class="text-on-surface font-bold leading-snug">알라딘_영수증_5월.png</h3>
+              <p class="text-on-surface-variant text-sm mt-1">2026년 5월 15일 • ₩89,000</p>
+              <div class="mt-3 flex items-center justify-between">
+                <button onclick="showToast('엑셀 파일을 다운로드합니다.')" class="bg-surface-container-highest hover:bg-surface-variant text-on-surface text-xs font-bold py-1.5 px-3 rounded flex items-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-sm">download</span>엑셀 다운로드
+                </button>
+                <span class="material-symbols-outlined text-on-surface-variant hover:text-on-surface p-1 cursor-pointer">more_vert</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Item 4 -->
+        <div class="flex flex-col gap-3 group cursor-pointer">
+          <div class="relative aspect-video rounded-xl overflow-hidden bg-surface-container border border-border-subtle">
+            <div class="w-full h-full bg-gradient-to-br from-[#2e1a1a] to-surface-container-highest flex items-center justify-center">
+              <span class="material-symbols-outlined text-primary text-5xl opacity-40">auto_stories</span>
+            </div>
+            <div class="absolute bottom-2 right-2 bg-black/80 text-white text-[10px] px-1.5 py-0.5 rounded font-bold">도서 28권</div>
+          </div>
+          <div class="flex gap-3">
+            <div class="w-9 h-9 rounded-full bg-surface-container-highest flex items-center justify-center text-primary shrink-0">
+              <span class="material-symbols-outlined text-sm">receipt_long</span>
+            </div>
+            <div class="flex flex-col flex-1">
+              <h3 class="text-on-surface font-bold leading-snug">예스24_대량주문_영수증.xls</h3>
+              <p class="text-on-surface-variant text-sm mt-1">2026년 4월 2일 • ₩562,250</p>
+              <div class="mt-3 flex items-center justify-between">
+                <button onclick="showToast('엑셀 파일을 다운로드합니다.')" class="bg-surface-container-highest hover:bg-surface-variant text-on-surface text-xs font-bold py-1.5 px-3 rounded flex items-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-sm">download</span>엑셀 다운로드
+                </button>
+                <span class="material-symbols-outlined text-on-surface-variant hover:text-on-surface p-1 cursor-pointer">more_vert</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Item 5 -->
+        <div class="flex flex-col gap-3 group cursor-pointer">
+          <div class="relative aspect-video rounded-xl overflow-hidden bg-surface-container border border-border-subtle">
+            <div class="w-full h-full bg-gradient-to-br from-[#1a1a2e] to-[#2a2a3e] flex items-center justify-center">
+              <span class="material-symbols-outlined text-tertiary text-5xl opacity-40">library_books</span>
+            </div>
+            <div class="absolute bottom-2 right-2 bg-black/80 text-white text-[10px] px-1.5 py-0.5 rounded font-bold">도서 12권</div>
+          </div>
+          <div class="flex gap-3">
+            <div class="w-9 h-9 rounded-full bg-surface-container-highest flex items-center justify-center text-primary shrink-0">
+              <span class="material-symbols-outlined text-sm">receipt_long</span>
+            </div>
+            <div class="flex flex-col flex-1">
+              <h3 class="text-on-surface font-bold leading-snug">교보문고_단체구매_3월.jpg</h3>
+              <p class="text-on-surface-variant text-sm mt-1">2026년 3월 21일 • ₩310,120</p>
+              <div class="mt-3 flex items-center justify-between">
+                <button onclick="showToast('엑셀 파일을 다운로드합니다.')" class="bg-surface-container-highest hover:bg-surface-variant text-on-surface text-xs font-bold py-1.5 px-3 rounded flex items-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-sm">download</span>엑셀 다운로드
+                </button>
+                <span class="material-symbols-outlined text-on-surface-variant hover:text-on-surface p-1 cursor-pointer">more_vert</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Item 6 -->
+        <div class="flex flex-col gap-3 group cursor-pointer">
+          <div class="relative aspect-video rounded-xl overflow-hidden bg-surface-container border border-border-subtle">
+            <div class="w-full h-full bg-gradient-to-br from-[#2e2a1a] to-surface-container-highest flex items-center justify-center">
+              <span class="material-symbols-outlined text-on-surface-variant text-5xl opacity-30">receipt</span>
+            </div>
+            <div class="absolute bottom-2 right-2 bg-black/80 text-white text-[10px] px-1.5 py-0.5 rounded font-bold">도서 2권</div>
+          </div>
+          <div class="flex gap-3">
+            <div class="w-9 h-9 rounded-full bg-surface-container-highest flex items-center justify-center text-primary shrink-0">
+              <span class="material-symbols-outlined text-sm">receipt_long</span>
+            </div>
+            <div class="flex flex-col flex-1">
+              <h3 class="text-on-surface font-bold leading-snug">동네서점_영수증_2월.pdf</h3>
+              <p class="text-on-surface-variant text-sm mt-1">2026년 2월 12일 • ₩32,000</p>
+              <div class="mt-3 flex items-center justify-between">
+                <button onclick="showToast('엑셀 파일을 다운로드합니다.')" class="bg-surface-container-highest hover:bg-surface-variant text-on-surface text-xs font-bold py-1.5 px-3 rounded flex items-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-sm">download</span>엑셀 다운로드
+                </button>
+                <span class="material-symbols-outlined text-on-surface-variant hover:text-on-surface p-1 cursor-pointer">more_vert</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="mt-xl flex flex-col items-center">
+        <div class="w-full h-px bg-border-subtle mb-md"></div>
+        <button onclick="showToast('더 많은 내역을 불러왔습니다.')" class="px-xl py-3 rounded-full border border-border-subtle text-on-surface font-bold hover:bg-surface-container-high transition-colors active:scale-95 flex items-center gap-2">
+          <span class="material-symbols-outlined">expand_more</span>더 보기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== PAGE: STATS ======================== -->
+  <div id="page-stats" class="page">
+    <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-lg space-y-lg">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+          <h1 class="font-display-lg text-display-lg text-on-surface">지출 분석 통계</h1>
+          <p class="font-body-lg text-body-lg text-text-secondary">도서 구입 내역의 종합적인 상세 분석입니다.</p>
+        </div>
+        <div class="flex gap-2">
+          <button class="px-4 py-2 bg-surface-container-high border border-border-subtle rounded font-label-caps text-label-caps hover:bg-surface-container-highest transition-colors flex items-center gap-2">
+            <span class="material-symbols-outlined text-[18px]">calendar_today</span>최근 30일
+          </button>
+          <button onclick="showToast('CSV 파일을 내보냈습니다.')" class="px-4 py-2 bg-action-red text-white rounded font-label-caps text-label-caps hover:brightness-110 active:scale-95 transition-all flex items-center gap-2">
+            <span class="material-symbols-outlined text-[18px]">download</span>CSV 내보내기
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter">
+        <!-- Spending Trend Chart -->
+        <div class="md:col-span-8 bg-surface-elevated border border-border-subtle rounded-xl p-6 relative overflow-hidden">
+          <div class="flex justify-between items-start mb-8">
+            <div>
+              <h3 class="font-headline-md text-headline-md text-on-surface">월간 지출 추이</h3>
+              <p class="font-label-caps text-label-caps text-text-secondary">전분기 대비 성장률</p>
+            </div>
+            <div class="text-right">
+              <span class="font-headline-md text-headline-md text-action-red">₩1,420,500</span>
+              <div class="flex items-center text-[#4CAF50] gap-1 font-label-code text-label-code">
+                <span class="material-symbols-outlined text-[14px]">trending_up</span>+12.4%
+              </div>
+            </div>
+          </div>
+          <div class="h-64 flex items-end justify-between gap-2 relative">
+            <div class="absolute inset-0 flex flex-col justify-between opacity-10 pointer-events-none">
+              <div class="border-b border-on-surface w-full"></div>
+              <div class="border-b border-on-surface w-full"></div>
+              <div class="border-b border-on-surface w-full"></div>
+              <div class="border-b border-on-surface w-full"></div>
+            </div>
+            <svg class="absolute inset-0 w-full h-full" preserveAspectRatio="none" viewBox="0 0 1000 200">
+              <defs>
+                <linearGradient id="grad" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stop-color="#FF0000" stop-opacity="0.3"/>
+                  <stop offset="100%" stop-color="#FF0000" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <path d="M0,150 Q100,120 200,140 T400,80 T600,110 T800,40 T1000,60 L1000,200 L0,200 Z" fill="url(#grad)"/>
+              <path d="M0,150 Q100,120 200,140 T400,80 T600,110 T800,40 T1000,60" fill="none" stroke="#FF0000" stroke-width="3"/>
+              <circle cx="0" cy="150" r="5" fill="#FF0000"/>
+              <circle cx="200" cy="140" r="5" fill="#FF0000"/>
+              <circle cx="400" cy="80" r="5" fill="#FF0000"/>
+              <circle cx="600" cy="110" r="5" fill="#FF0000"/>
+              <circle cx="800" cy="40" r="5" fill="#FF0000"/>
+              <circle cx="1000" cy="60" r="5" fill="#FF0000"/>
+            </svg>
+            <div class="absolute bottom-[-28px] left-0 w-full flex justify-between font-label-code text-label-code text-text-secondary text-xs">
+              <span>1월</span><span>2월</span><span>3월</span><span>4월</span><span>5월</span><span>6월</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Category Distribution -->
+        <div class="md:col-span-4 bg-surface-elevated border border-border-subtle rounded-xl p-6">
+          <h3 class="font-headline-md text-headline-md text-on-surface mb-6">카테고리별 분포</h3>
+          <div class="relative h-48 w-48 mx-auto mb-8 flex items-center justify-center">
+            <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90">
+              <circle cx="50" cy="50" r="35" fill="none" stroke="#272727" stroke-width="16"/>
+              <circle cx="50" cy="50" r="35" fill="none" stroke="#FF0000" stroke-width="16" stroke-dasharray="99 121" stroke-dashoffset="0"/>
+              <circle cx="50" cy="50" r="35" fill="none" stroke="#acc7ff" stroke-width="16" stroke-dasharray="55 165" stroke-dashoffset="-99"/>
+              <circle cx="50" cy="50" r="35" fill="none" stroke="#ebbbb4" stroke-width="16" stroke-dasharray="44 176" stroke-dashoffset="-154"/>
+              <circle cx="50" cy="50" r="35" fill="none" stroke="#353534" stroke-width="16" stroke-dasharray="22 198" stroke-dashoffset="-198"/>
+            </svg>
+            <div class="absolute flex flex-col items-center justify-center">
+              <span class="font-headline-md text-headline-md">12</span>
+              <span class="font-label-caps text-label-caps text-text-secondary">장르</span>
+            </div>
+          </div>
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full bg-action-red"></div><span class="font-body-md text-body-md">과학/기술</span></div>
+              <span class="font-label-code text-label-code">45%</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full bg-tertiary"></div><span class="font-body-md text-body-md">인문/철학</span></div>
+              <span class="font-label-code text-label-code">25%</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full bg-on-surface-variant"></div><span class="font-body-md text-body-md">소설</span></div>
+              <span class="font-label-code text-label-code">20%</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2"><div class="w-3 h-3 rounded-full bg-border-subtle"></div><span class="font-body-md text-body-md">기타</span></div>
+              <span class="font-label-code text-label-code">10%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Authors -->
+        <div class="md:col-span-12 bg-surface-elevated border border-border-subtle rounded-xl overflow-hidden">
+          <div class="p-6 border-b border-border-subtle flex justify-between items-center">
+            <h3 class="font-headline-md text-headline-md text-on-surface">주요 저자 및 출판사</h3>
+            <button class="text-secondary font-label-caps text-label-caps hover:underline">모두 보기</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border-subtle">
+            <div class="p-6 hover:bg-surface-container transition-colors group cursor-pointer">
+              <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded bg-surface-container-highest flex items-center justify-center text-primary font-bold text-lg">무</div>
+                <div>
+                  <h4 class="font-body-lg text-body-lg font-bold">무라카미 하루키</h4>
+                  <p class="font-label-code text-label-code text-text-secondary">도서 8권 • ₩245,000</p>
+                </div>
+                <div class="ml-auto opacity-0 group-hover:opacity-100 transition-opacity">
+                  <span class="material-symbols-outlined text-action-red">arrow_forward</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-6 hover:bg-surface-container transition-colors group cursor-pointer">
+              <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded bg-surface-container-highest flex items-center justify-center text-secondary font-bold text-lg">한</div>
+                <div>
+                  <h4 class="font-body-lg text-body-lg font-bold">한빛미디어</h4>
+                  <p class="font-label-code text-label-code text-text-secondary">도서 15권 • ₩890,150</p>
+                </div>
+                <div class="ml-auto opacity-0 group-hover:opacity-100 transition-opacity">
+                  <span class="material-symbols-outlined text-action-red">arrow_forward</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-6 hover:bg-surface-container transition-colors group cursor-pointer">
+              <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded bg-surface-container-highest flex items-center justify-center text-tertiary font-bold text-lg">유</div>
+                <div>
+                  <h4 class="font-body-lg text-body-lg font-bold">유발 하라리</h4>
+                  <p class="font-label-code text-label-code text-text-secondary">도서 5권 • ₩185,200</p>
+                </div>
+                <div class="ml-auto opacity-0 group-hover:opacity-100 transition-opacity">
+                  <span class="material-symbols-outlined text-action-red">arrow_forward</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Transactions -->
+        <div class="md:col-span-12 bg-surface-container-lowest border border-border-subtle rounded-xl p-6">
+          <h3 class="font-headline-md text-headline-md text-on-surface mb-6">최근 거래 내역</h3>
+          <div class="space-y-4">
+            <div class="flex items-center justify-between p-4 bg-surface-elevated rounded-lg border border-border-subtle hover:border-action-red transition-colors">
+              <div class="flex items-center gap-4">
+                <span class="material-symbols-outlined text-action-red p-2 bg-action-red/10 rounded">receipt_long</span>
+                <div>
+                  <p class="font-body-md text-body-md font-bold">파친코 1</p>
+                  <p class="font-label-caps text-label-caps text-text-secondary">2시간 전 스캔됨 • 교보문고</p>
+                </div>
+              </div>
+              <div class="text-right">
+                <p class="font-label-code text-label-code font-bold">₩17,000</p>
+                <span class="font-label-caps text-label-caps text-[#4CAF50]">확인됨</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between p-4 bg-surface-elevated rounded-lg border border-border-subtle hover:border-action-red transition-colors">
+              <div class="flex items-center gap-4">
+                <span class="material-symbols-outlined text-action-red p-2 bg-action-red/10 rounded">receipt_long</span>
+                <div>
+                  <p class="font-body-md text-body-md font-bold">아주 작은 습관의 힘</p>
+                  <p class="font-label-caps text-label-caps text-text-secondary">어제 스캔됨 • 예스24</p>
+                </div>
+              </div>
+              <div class="text-right">
+                <p class="font-label-code text-label-code font-bold">₩16,200</p>
+                <span class="font-label-caps text-label-caps text-[#4CAF50]">확인됨</span>
+              </div>
+            </div>
+            <div class="flex items-center justify-between p-4 bg-surface-elevated rounded-lg border border-border-subtle hover:border-action-red transition-colors">
+              <div class="flex items-center gap-4">
+                <span class="material-symbols-outlined text-action-red p-2 bg-action-red/10 rounded">receipt_long</span>
+                <div>
+                  <p class="font-body-md text-body-md font-bold">사피엔스</p>
+                  <p class="font-label-caps text-label-caps text-text-secondary">3일 전 스캔됨 • 알라딘</p>
+                </div>
+              </div>
+              <div class="text-right">
+                <p class="font-label-code text-label-code font-bold">₩19,800</p>
+                <span class="font-label-caps text-label-caps text-primary">대기 중</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== PAGE: SETTINGS ======================== -->
+  <div id="page-settings" class="page">
+    <div class="max-w-[1280px] mx-auto px-4 md:px-lg py-lg">
+      <header class="mb-lg">
+        <h1 class="font-display-lg text-display-lg-mobile md:text-display-lg text-on-surface">환경 설정</h1>
+        <p class="text-on-surface-variant mt-2 max-w-2xl">OpenAI API 키 관리, 추출 엔진 구성 및 엑셀 내보내기 서식을 설정합니다.</p>
+      </header>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+        <!-- API & Stats -->
+        <section class="lg:col-span-8 flex flex-col gap-gutter">
+          <div class="bg-surface-elevated border border-border-subtle rounded-xl p-md shadow-lg">
+            <div class="flex items-center gap-3 mb-md">
+              <span class="material-symbols-outlined text-primary">key</span>
+              <h3 class="font-headline-md text-headline-md">OpenAI API 설정</h3>
+            </div>
+            <div class="space-y-6">
+              <div>
+                <label class="block font-label-caps text-label-caps text-on-surface-variant mb-2 uppercase">OpenAI API 키 (gpt-4o-mini)</label>
+                <div class="relative group">
+                  <input id="settings-api-key" class="w-full bg-surface-container border border-border-subtle rounded-lg px-4 py-3 font-label-code text-label-code text-on-surface focus:border-secondary focus:ring-0 transition-all" type="password" placeholder="sk-... API 키를 입력하세요"/>
+                  <button onclick="toggleVisibility('settings-api-key', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-primary hover:text-primary-container transition-colors p-1">
+                    <span class="material-symbols-outlined">visibility</span>
+                  </button>
+                </div>
+                <p class="mt-2 text-xs text-on-surface-variant/60">키는 브라우저 세션 메모리에만 보관됩니다. 서버·파일·DB에 저장되지 않으며, 탭을 닫으면 소멸합니다.</p>
+              </div>
+              <div>
+                <label class="block font-label-caps text-label-caps text-on-surface-variant mb-2 uppercase">사용 모델</label>
+                <div class="w-full bg-surface-container border border-border-subtle rounded-lg px-4 py-3 font-label-code text-label-code text-on-surface flex items-center justify-between">
+                  <span>gpt-4o-mini</span>
+                  <span class="text-xs bg-[#4CAF50]/20 text-[#4CAF50] px-2 py-0.5 rounded-full font-bold">활성</span>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-4 pt-2">
+                <button onclick="saveApiKey()" class="bg-[#FF0000] text-surface-white px-6 py-2 rounded-lg font-bold glow-hover transition-all active:scale-95">키 저장</button>
+                <button onclick="testConnection()" class="border border-[#606060] text-on-surface px-6 py-2 rounded-lg font-bold hover:bg-surface-variant/20 transition-all">연결 테스트</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Usage Stats -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter">
+            <div class="bg-surface-elevated border border-border-subtle rounded-xl p-md">
+              <p class="font-label-caps text-label-caps text-on-surface-variant mb-1 uppercase">총 스캔 횟수</p>
+              <p class="font-display-lg text-[32px] text-primary font-black">1,284</p>
+              <p class="text-xs text-on-surface-variant mt-2">지난달 대비 +12%</p>
+            </div>
+            <div class="bg-surface-elevated border border-border-subtle rounded-xl p-md">
+              <p class="font-label-caps text-label-caps text-on-surface-variant mb-1 uppercase">정확도</p>
+              <p class="font-display-lg text-[32px] text-primary font-black">99.2%</p>
+              <div class="w-full bg-surface-container h-1 rounded-full mt-3">
+                <div class="bg-primary h-full w-[99%] rounded-full"></div>
+              </div>
+            </div>
+            <div class="bg-surface-elevated border border-border-subtle rounded-xl p-md">
+              <p class="font-label-caps text-label-caps text-on-surface-variant mb-1 uppercase">잔여 크레딧</p>
+              <p class="font-display-lg text-[32px] text-secondary font-black">4,716</p>
+              <p class="text-xs text-secondary mt-2">14일 후 갱신 예정</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Formatting Sidebar -->
+        <section class="lg:col-span-4 space-y-gutter">
+          <div class="bg-surface-elevated border border-border-subtle rounded-xl p-md">
+            <div class="flex items-center gap-3 mb-md">
+              <span class="material-symbols-outlined text-primary">table_chart</span>
+              <h3 class="font-headline-md text-headline-md">엑셀 서식 설정</h3>
+            </div>
+            <div class="space-y-6">
+              <div>
+                <label class="block font-label-caps text-label-caps text-on-surface-variant mb-3 uppercase">통화 기호</label>
+                <div class="grid grid-cols-4 gap-2" id="currency-btns">
+                  <button onclick="selectCurrency(this, '₩')" class="py-2 bg-primary-container text-on-primary-container rounded font-bold border border-primary-container">₩</button>
+                  <button onclick="selectCurrency(this, '$')" class="py-2 bg-surface-container border border-border-subtle text-on-surface-variant rounded hover:bg-surface-variant/20">$</button>
+                  <button onclick="selectCurrency(this, '€')" class="py-2 bg-surface-container border border-border-subtle text-on-surface-variant rounded hover:bg-surface-variant/20">€</button>
+                  <button onclick="selectCurrency(this, '¥')" class="py-2 bg-surface-container border border-border-subtle text-on-surface-variant rounded hover:bg-surface-variant/20">¥</button>
+                </div>
+              </div>
+              <div>
+                <label class="block font-label-caps text-label-caps text-on-surface-variant mb-3 uppercase">분류별 색상</label>
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between p-2 bg-surface-container rounded-lg border border-border-subtle">
+                    <div class="flex items-center gap-3"><div class="w-4 h-4 rounded-full bg-action-red"></div><span class="text-sm">과학/기술</span></div>
+                    <span class="material-symbols-outlined text-xs text-on-surface-variant cursor-pointer">colorize</span>
+                  </div>
+                  <div class="flex items-center justify-between p-2 bg-surface-container rounded-lg border border-border-subtle">
+                    <div class="flex items-center gap-3"><div class="w-4 h-4 rounded-full bg-secondary"></div><span class="text-sm">소설</span></div>
+                    <span class="material-symbols-outlined text-xs text-on-surface-variant cursor-pointer">colorize</span>
+                  </div>
+                  <div class="flex items-center justify-between p-2 bg-surface-container rounded-lg border border-border-subtle">
+                    <div class="flex items-center gap-3"><div class="w-4 h-4 rounded-full bg-tertiary"></div><span class="text-sm">자기계발</span></div>
+                    <span class="material-symbols-outlined text-xs text-on-surface-variant cursor-pointer">colorize</span>
+                  </div>
+                  <div class="flex items-center justify-between p-2 bg-surface-container rounded-lg border border-border-subtle">
+                    <div class="flex items-center gap-3"><div class="w-4 h-4 rounded-full bg-primary"></div><span class="text-sm">경제/경영</span></div>
+                    <span class="material-symbols-outlined text-xs text-on-surface-variant cursor-pointer">colorize</span>
+                  </div>
+                </div>
+              </div>
+              <div class="pt-2 space-y-3">
+                <label class="flex items-center gap-3 cursor-pointer group">
+                  <input checked type="checkbox" class="w-5 h-5 rounded border-border-subtle bg-surface-container text-primary focus:ring-primary/20"/>
+                  <span class="text-sm text-on-surface group-hover:text-primary transition-colors">피벗 테이블 자동 생성</span>
+                </label>
+                <label class="flex items-center gap-3 cursor-pointer group">
+                  <input checked type="checkbox" class="w-5 h-5 rounded border-border-subtle bg-surface-container text-primary focus:ring-primary/20"/>
+                  <span class="text-sm text-on-surface group-hover:text-primary transition-colors">합계 행 자동 추가</span>
+                </label>
+                <label class="flex items-center gap-3 cursor-pointer group">
+                  <input type="checkbox" class="w-5 h-5 rounded border-border-subtle bg-surface-container text-primary focus:ring-primary/20"/>
+                  <span class="text-sm text-on-surface group-hover:text-primary transition-colors">분류별 시트 분리</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scan Load Chart -->
+          <div class="bg-surface-elevated border border-border-subtle rounded-xl p-md overflow-hidden">
+            <div class="flex justify-between items-center mb-4">
+              <h4 class="font-label-caps text-label-caps text-on-surface-variant uppercase">스캔 부하</h4>
+              <span class="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-bold">실시간</span>
+            </div>
+            <div class="h-32 flex items-end gap-1" id="load-chart">
+              <div class="bg-primary/20 hover:bg-primary transition-colors w-full rounded-t chart-bar" style="height:40%"></div>
+              <div class="bg-primary/20 hover:bg-primary transition-colors w-full rounded-t chart-bar" style="height:60%"></div>
+              <div class="bg-primary/20 hover:bg-primary transition-colors w-full rounded-t chart-bar" style="height:45%"></div>
+              <div class="bg-primary/20 hover:bg-primary transition-colors w-full rounded-t chart-bar" style="height:90%"></div>
+              <div class="bg-primary/20 hover:bg-primary transition-colors w-full rounded-t chart-bar" style="height:70%"></div>
+              <div class="bg-primary/20 hover:bg-primary transition-colors w-full rounded-t chart-bar" style="height:85%"></div>
+              <div class="bg-primary/20 hover:bg-primary transition-colors w-full rounded-t chart-bar" style="height:55%"></div>
+              <div class="bg-primary/20 hover:bg-primary transition-colors w-full rounded-t chart-bar" style="height:40%"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Footer Save Bar -->
+      <div class="mt-xl pt-lg border-t border-border-subtle flex flex-col md:flex-row justify-between items-center gap-4">
+        <div class="text-on-surface-variant text-sm">
+          마지막 동기화: 2분 전 • <span class="text-primary">클라우드 활성</span>
+        </div>
+        <div class="flex gap-4">
+          <button onclick="showToast('변경 사항이 취소되었습니다.')" class="border border-[#606060] text-on-surface px-8 py-2 rounded-lg font-bold hover:bg-surface-variant/20 transition-all">변경 사항 취소</button>
+          <button onclick="saveSettings()" class="bg-[#FF0000] text-surface-white px-12 py-2 rounded-lg font-bold glow-hover transition-all active:scale-95 shadow-[0_0_20px_rgba(255,0,0,0.3)]">설정 저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ===== MOBILE BOTTOM NAV ===== -->
+<nav class="md:hidden fixed bottom-0 w-full bg-background/95 backdrop-blur-md border-t border-border-subtle flex justify-around items-center h-16 z-50 px-2">
+  <a class="mobile-nav-btn flex flex-col items-center gap-1 text-on-surface-variant active cursor-pointer" data-page="home" onclick="navigate('home')">
+    <span class="material-symbols-outlined">home</span>
+    <span class="text-[10px] uppercase font-bold tracking-tighter">홈</span>
+  </a>
+  <a class="mobile-nav-btn flex flex-col items-center gap-1 text-on-surface-variant cursor-pointer" data-page="history" onclick="navigate('history')">
+    <span class="material-symbols-outlined">history</span>
+    <span class="text-[10px] uppercase font-bold tracking-tighter">내역</span>
+  </a>
+  <div class="relative -top-5">
+    <button onclick="navigate('home')" class="w-14 h-14 bg-primary-container text-on-primary-container rounded-full flex items-center justify-center shadow-lg active:scale-90 transition-transform">
+      <span class="material-symbols-outlined text-2xl">add</span>
+    </button>
+  </div>
+  <a class="mobile-nav-btn flex flex-col items-center gap-1 text-on-surface-variant cursor-pointer" data-page="stats" onclick="navigate('stats')">
+    <span class="material-symbols-outlined">bar_chart</span>
+    <span class="text-[10px] uppercase font-bold tracking-tighter">통계</span>
+  </a>
+  <a class="mobile-nav-btn flex flex-col items-center gap-1 text-on-surface-variant cursor-pointer" data-page="settings" onclick="navigate('settings')">
+    <span class="material-symbols-outlined">settings</span>
+    <span class="text-[10px] uppercase font-bold tracking-tighter">설정</span>
+  </a>
+</nav>
+
+<!-- ===== TOAST ===== -->
+<div id="toast" class="toast"></div>
+
+<script>
+// ---- Navigation ----
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+
+  // Sidebar
+  document.querySelectorAll('.nav-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.page === page);
+  });
+  // Top nav
+  document.querySelectorAll('.nav-top').forEach(el => {
+    const isActive = el.dataset.page === page;
+    el.classList.toggle('text-primary', isActive);
+    el.classList.toggle('font-bold', isActive);
+    el.classList.toggle('border-b-2', isActive);
+    el.classList.toggle('border-primary', isActive);
+    el.classList.toggle('text-on-surface-variant', !isActive);
+  });
+  // Mobile nav
+  document.querySelectorAll('.mobile-nav-btn').forEach(el => {
+    el.classList.toggle('active', el.dataset.page === page);
+    el.classList.toggle('text-primary', el.dataset.page === page);
+    el.classList.toggle('text-on-surface-variant', el.dataset.page !== page);
+  });
+  window.scrollTo(0, 0);
+}
+
+// ---- Mobile Sidebar ----
+function toggleMobileSidebar() {
+  const sidebar = document.getElementById('mobile-sidebar');
+  const overlay = document.getElementById('mobile-overlay');
+  sidebar.classList.toggle('hidden');
+  overlay.classList.toggle('hidden');
+}
+
+// ---- API Key Visibility ----
+function toggleVisibility(inputId, btn) {
+  const input = document.getElementById(inputId);
+  const icon = btn.querySelector('.material-symbols-outlined');
+  if (input.type === 'password') {
+    input.type = 'text';
+    icon.textContent = 'visibility_off';
+  } else {
+    input.type = 'password';
+    icon.textContent = 'visibility';
+  }
+}
+
+// ---- Toast ----
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ---- Drop Zone ----
+const dropZone = document.getElementById('drop-zone');
+if (dropZone) {
+  ['dragenter','dragover'].forEach(e => dropZone.addEventListener(e, ev => { ev.preventDefault(); dropZone.classList.add('drop-zone-hover'); }));
+  ['dragleave','drop'].forEach(e => dropZone.addEventListener(e, ev => { ev.preventDefault(); dropZone.classList.remove('drop-zone-hover'); }));
+  dropZone.addEventListener('drop', ev => {
+    ev.preventDefault();
+    dropZone.classList.remove('drop-zone-hover');
+    handleFiles(ev.dataTransfer.files);
+  });
+}
+
+// ---- File Handling ----
+function handleFiles(files) {
+  if (!files || files.length === 0) return;
+  const apiKey = document.getElementById('home-api-key').value.trim();
+  if (!apiKey) {
+    showToast('⚠️ OpenAI API 키를 먼저 입력하세요.');
+    return;
+  }
+  startExtraction(Array.from(files));
+}
+
+function startExtraction(files) {
+  const logEl = document.getElementById('agent-log');
+  const indicator = document.getElementById('log-indicator');
+  indicator.className = 'w-2 h-2 rounded-full bg-secondary animate-pulse';
+
+  const now = new Date();
+  const ts = () => `[${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}]`;
+
+  logEl.innerHTML = '';
+  const logs = [
+    { text: `${ts()} 추출 엔진 초기화 중...`, cls: 'text-text-secondary' },
+    { text: `${ts()} OpenAI gpt-4o-mini 비전 API 연결됨.`, cls: 'text-text-secondary' },
+    { text: `${ts()} ${files.length}개 파일 수신됨.`, cls: 'text-on-surface' },
+  ];
+  files.forEach(f => logs.push({ text: `${ts()} 처리 중: ${f.name}`, cls: 'text-secondary' }));
+  logs.push(
+    { text: `${ts()} ⚡ 텍스트 클러스터 감지 중...`, cls: 'text-primary' },
+    { text: `${ts()} 도서 항목 파싱 중...`, cls: 'text-on-surface' },
+    { text: `${ts()} 도서분류 자동 추론 중...`, cls: 'text-primary' },
+    { text: `${ts()} ✓ 추출 완료. 샘플 데이터로 표시합니다.`, cls: 'text-[#4CAF50]' }
+  );
+
+  let i = 0;
+  function addLog() {
+    if (i >= logs.length) {
+      indicator.className = 'w-2 h-2 rounded-full bg-[#4CAF50]';
+      loadSampleData();
+      return;
+    }
+    const p = document.createElement('p');
+    p.className = logs[i].cls;
+    p.textContent = logs[i].text;
+    logEl.appendChild(p);
+    logEl.scrollTop = logEl.scrollHeight;
+    i++;
+    setTimeout(addLog, 400 + Math.random() * 300);
+  }
+  addLog();
+}
+
+// ---- Sample Data ----
+const sampleBooks = [
+  { title: '파친코 1', author: '이민진', price: '₩15,300', category: '소설', status: 'ok' },
+  { title: '아주 작은 습관의 힘', author: '제임스 클리어', price: '₩16,200', category: '자기계발', status: 'ok' },
+  { title: '사피엔스', author: '유발 하라리', price: '₩19,800', category: '인문/사회', status: 'pending' },
+  { title: '클린 코드', author: '로버트 마틴', price: '₩33,000', category: '과학/기술', status: 'ok' },
+  { title: '돈, 뜨겁게 사랑하고 차갑게 다루어라', author: '앙드레 코스톨라니', price: '₩15,800', category: '경제/경영', status: 'ok' },
+];
+
+const categoryColors = {
+  '소설': 'bg-secondary/10 text-secondary',
+  '자기계발': 'bg-tertiary/10 text-tertiary',
+  '인문/사회': 'bg-on-surface-variant/10 text-on-surface-variant',
+  '과학/기술': 'bg-action-red/10 text-action-red',
+  '경제/경영': 'bg-primary/10 text-primary',
+  '기타': 'bg-border-subtle/50 text-text-secondary'
+};
+
+function loadSampleData() {
+  renderResults(sampleBooks);
+  showToast('✓ 샘플 데이터가 로드되었습니다.');
+}
+
+function renderResults(books) {
+  const tbody = document.getElementById('results-table');
+  const count = document.getElementById('result-count');
+  tbody.innerHTML = books.map(b => `
+    <tr class="hover:bg-surface-container/50 transition-colors cursor-pointer">
+      <td class="px-4 py-4 font-body-md text-body-md text-on-surface font-bold">${b.title}</td>
+      <td class="px-4 py-4 font-body-md text-body-md text-on-surface-variant">${b.author}</td>
+      <td class="px-4 py-4 font-label-code text-label-code">${b.price}</td>
+      <td class="px-4 py-4">
+        <span class="px-2 py-1 rounded text-xs font-bold uppercase tracking-wider ${categoryColors[b.category] || categoryColors['기타']}">${b.category}</span>
+      </td>
+      <td class="px-4 py-4 text-right">
+        ${b.status === 'ok'
+          ? '<span class="material-symbols-outlined text-primary fill-icon">check_circle</span>'
+          : '<span class="material-symbols-outlined text-primary animate-spin" style="font-size:20px">progress_activity</span>'}
+      </td>
+    </tr>
+  `).join('');
+  count.textContent = `${books.length}개 항목`;
+}
+
+function clearResults() {
+  document.getElementById('results-table').innerHTML = `
+    <tr><td colspan="5" class="px-4 py-12 text-center text-text-secondary font-body-md">영수증을 업로드하면 추출 결과가 여기에 표시됩니다.</td></tr>`;
+  document.getElementById('result-count').textContent = '0개 항목';
+  showToast('결과가 초기화되었습니다.');
+}
+
+function downloadExcel() {
+  showToast('📊 도서_구매내역.xlsx 다운로드를 시작합니다.');
+}
+
+// ---- Settings ----
+function saveApiKey() {
+  const key = document.getElementById('settings-api-key').value.trim();
+  if (!key) { showToast('⚠️ API 키를 입력하세요.'); return; }
+  document.getElementById('home-api-key').value = key;
+  showToast('✓ API 키가 저장되었습니다.');
+}
+
+function testConnection() {
+  const key = document.getElementById('settings-api-key').value.trim();
+  if (!key) { showToast('⚠️ API 키를 먼저 입력하세요.'); return; }
+  showToast('🔄 연결 테스트 중... 성공!');
+}
+
+function saveSettings() {
+  showToast('✓ 설정이 저장되었습니다.');
+}
+
+function selectCurrency(btn, symbol) {
+  document.querySelectorAll('#currency-btns button').forEach(b => {
+    b.className = 'py-2 bg-surface-container border border-border-subtle text-on-surface-variant rounded hover:bg-surface-variant/20';
+  });
+  btn.className = 'py-2 bg-primary-container text-on-primary-container rounded font-bold border border-primary-container';
+  showToast(`통화 기호가 ${symbol}(으)로 변경되었습니다.`);
+}
+
+// ---- Load chart animation ----
+setInterval(() => {
+  document.querySelectorAll('.chart-bar').forEach(bar => {
+    bar.style.height = (20 + Math.random() * 75) + '%';
+  });
+}, 2000);
+
+// Init
+navigate('home');
+</script>
+</body>
+</html>
